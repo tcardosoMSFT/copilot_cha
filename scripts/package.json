@@ -1,0 +1,16 @@
+{
+  "name": "ado-to-github-migration",
+  "version": "1.0.0",
+  "description": "ADO to GitHub migration script with AI-assisted guidance via GitHub Copilot SDK",
+  "type": "module",
+  "main": "migrate.js",
+  "scripts": {
+    "migrate": "node migrate.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "execa": "^9.5.2",
+    "chalk": "^5.4.1",
+    "ora": "^8.1.1"
+  }
+}

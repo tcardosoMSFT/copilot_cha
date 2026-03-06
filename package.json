@@ -1,0 +1,16 @@
+{
+  "name": "ado-to-github-chrome-extension",
+  "version": "1.0.0",
+  "description": "Chrome extension to migrate Azure DevOps repos to GitHub",
+  "private": true,
+  "scripts": {
+    "test": "npx playwright test",
+    "test:headed": "npx playwright test --headed",
+    "test:debug": "npx playwright test --debug",
+    "migrate": "node scripts/migrate.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "playwright": "^1.40.0"
+  }
+}

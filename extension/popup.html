@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ADO to GitHub Migration</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      width: 380px;
+      padding: 16px;
+      background: #f6f8fa;
+      color: #24292f;
+    }
+
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: #57606a;
+      margin-bottom: 16px;
+    }
+
+    .section {
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #24292f;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #57606a;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 6px 8px;
+      font-size: 13px;
+      border: 1px solid #d0d7de;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      background: #f6f8fa;
+      color: #24292f;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus {
+      border-color: #0969da;
+      background: #ffffff;
+    }
+
+    .repo-info {
+      font-size: 12px;
+      color: #57606a;
+      padding: 8px;
+      background: #f6f8fa;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+
+    .repo-info strong {
+      color: #24292f;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-save {
+      background: #f3f4f6;
+      border-color: #d0d7de;
+      color: #24292f;
+    }
+
+    .btn-save:hover {
+      background: #e8eaed;
+    }
+
+    .btn-migrate {
+      background: #2da44e;
+      color: #ffffff;
+    }
+
+    .btn-migrate:hover {
+      background: #218838;
+    }
+
+    .btn-migrate:disabled {
+      background: #94d3a2;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 12px;
+      font-size: 12px;
+      min-height: 20px;
+      padding: 8px;
+      border-radius: 4px;
+      display: none;
+    }
+
+    #status.info {
+      display: block;
+      background: #ddf4ff;
+      border: 1px solid #54aeff;
+      color: #0969da;
+    }
+
+    #status.success {
+      display: block;
+      background: #dcffe4;
+      border: 1px solid #2da44e;
+      color: #116329;
+    }
+
+    #status.error {
+      display: block;
+      background: #ffebe9;
+      border: 1px solid #ff8182;
+      color: #cf222e;
+    }
+
+    .ai-section {
+      margin-top: 12px;
+    }
+
+    .ai-content {
+      font-size: 12px;
+      color: #24292f;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 300px;
+      overflow-y: auto;
+      padding: 8px;
+      background: #f6f8fa;
+      border-radius: 4px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <h1>🚀 ADO → GitHub Migration</h1>
+  <p class="subtitle">Migrate Azure DevOps repositories to GitHub</p>
+
+  <div class="section">
+    <div class="section-title">Current Repository</div>
+    <div class="repo-info" id="repoInfo">No repository detected. Navigate to an ADO repo page.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Settings</div>
+    <label for="githubOrg">GitHub Organization</label>
+    <input type="text" id="githubOrg" placeholder="e.g. my-github-org">
+
+    <label for="githubPat">GitHub PAT</label>
+    <input type="password" id="githubPat" placeholder="ghp_xxxxxxxxxxxx">
+
+    <label for="adoPat">Azure DevOps PAT</label>
+    <input type="password" id="adoPat" placeholder="ADO personal access token">
+
+    <label for="copilotApiKey">Copilot API Key <span style="color:#57606a;font-weight:normal">(optional – enables AI analysis)</span></label>
+    <input type="password" id="copilotApiKey" placeholder="Anthropic / Copilot API key">
+
+    <div class="btn-row">
+      <button class="btn-save" id="saveBtn">Save Settings</button>
+      <button class="btn-migrate" id="migrateBtn">Migrate Now</button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+  <div class="section ai-section" id="aiAnalysisSection" style="display:none">
+    <div class="section-title">🤖 Copilot Migration Analysis</div>
+    <div class="ai-content" id="aiAnalysis"></div>
+  </div>
+
+  <div class="section ai-section" id="aiReviewSection" style="display:none">
+    <div class="section-title">🤖 Copilot Script Review</div>
+    <div class="ai-content" id="aiReview"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
