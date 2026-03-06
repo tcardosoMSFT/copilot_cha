@@ -61,6 +61,12 @@ test.describe('ADO to GitHub Migration Extension', () => {
     await expect(page.locator('#aiAnalysisSection')).toBeHidden();
     await expect(page.locator('#aiReviewSection')).toBeHidden();
 
+    // Migration method selector
+    await expect(page.locator('input[name="migrationMethod"][value="cli"]')).toBeVisible();
+    await expect(page.locator('input[name="migrationMethod"][value="graphql"]')).toBeVisible();
+    await expect(page.locator('input[name="migrationMethod"][value="cli"]')).toBeChecked();
+    await expect(page.locator('input[name="migrationMethod"][value="graphql"]')).not.toBeChecked();
+
     await page.close();
   });
 
@@ -73,6 +79,9 @@ test.describe('ADO to GitHub Migration Extension', () => {
     await page.fill('#adoPat', 'ado_testtoken456');
     await page.fill('#copilotApiKey', 'sk-ant-test-key');
 
+    // Select GraphQL method
+    await page.click('input[name="migrationMethod"][value="graphql"]');
+
     await page.click('#saveBtn');
     await expect(page.locator('#status')).toHaveText('Settings saved successfully.');
 
@@ -83,6 +92,7 @@ test.describe('ADO to GitHub Migration Extension', () => {
     await expect(page.locator('#githubPat')).toHaveValue('ghp_testtoken123');
     await expect(page.locator('#adoPat')).toHaveValue('ado_testtoken456');
     await expect(page.locator('#copilotApiKey')).toHaveValue('sk-ant-test-key');
+    await expect(page.locator('input[name="migrationMethod"][value="graphql"]')).toBeChecked();
 
     await page.close();
   });

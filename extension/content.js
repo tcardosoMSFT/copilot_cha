@@ -107,6 +107,7 @@
         "githubPat",
         "adoPat",
         "copilotApiKey",
+        "migrationMethod",
       ]);
 
       if (!data.githubOrg || !data.githubPat || !data.adoPat) {
@@ -117,9 +118,12 @@
         return;
       }
 
+      const method = data.migrationMethod || "cli";
+      const methodLabel = method === "graphql" ? "GraphQL" : "CLI";
+
       btn.disabled = true;
-      btn.textContent = "⏳ Moving...";
-      showToast("Starting migration...", "info");
+      btn.textContent = `⏳ Moving (${methodLabel})...`;
+      showToast(`Starting ${methodLabel} migration...`, "info");
 
       chrome.runtime.sendMessage(
         {
@@ -129,6 +133,7 @@
             githubPat: data.githubPat,
             adoPat: data.adoPat,
             copilotApiKey: data.copilotApiKey || "",
+            migrationMethod: method,
           },
           repoInfo,
         },

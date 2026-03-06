@@ -177,6 +177,59 @@
       border-radius: 4px;
       line-height: 1.5;
     }
+
+    .method-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .method-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      font-weight: normal;
+      margin-bottom: 0;
+    }
+
+    .method-option:hover {
+      border-color: #0969da;
+      background: #f0f6ff;
+    }
+
+    .method-option input[type="radio"] {
+      margin-top: 2px;
+    }
+
+    .method-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .method-label strong {
+      font-size: 13px;
+      color: #24292f;
+    }
+
+    .method-label span {
+      font-size: 11px;
+      color: #57606a;
+    }
+
+    .method-label code {
+      font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 11px;
+      background: #eff1f3;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
   </style>
 </head>
 <body>
@@ -201,6 +254,26 @@
 
     <label for="copilotApiKey">Copilot API Key <span style="color:#57606a;font-weight:normal">(optional – enables AI analysis)</span></label>
     <input type="password" id="copilotApiKey" placeholder="Anthropic / Copilot API key">
+  </div>
+
+  <div class="section">
+    <div class="section-title">Migration Method</div>
+    <div class="method-selector">
+      <label class="method-option">
+        <input type="radio" name="migrationMethod" value="cli" checked>
+        <div class="method-label">
+          <strong>🖥️ CLI Command</strong>
+          <span>Generates a <code>gh ado2gh</code> command to run locally</span>
+        </div>
+      </label>
+      <label class="method-option">
+        <input type="radio" name="migrationMethod" value="graphql">
+        <div class="method-label">
+          <strong>⚡ GraphQL Direct</strong>
+          <span>Migrates directly via GitHub Enterprise Importer API — no CLI needed</span>
+        </div>
+      </label>
+    </div>
 
     <div class="btn-row">
       <button class="btn-save" id="saveBtn">Save Settings</button>

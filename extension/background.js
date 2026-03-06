@@ -95,7 +95,7 @@ ${instructions.join("\n")}`;
   };
 
   // ---------------------------------------------------------------------------
-  // Migration helpers
+  // Migration helpers – CLI command mode
   // ---------------------------------------------------------------------------
 
   /**
@@ -104,6 +104,155 @@ ${instructions.join("\n")}`;
   const buildMigrationCommand = ({ adoOrg, githubOrg, repoName }) => {
     const sanitized = repoName.replace(/[^a-zA-Z0-9_-]/g, "_");
     return `gh ado2gh generate-script --ado-org ${adoOrg} --github-org ${githubOrg} --output migrate-${sanitized}.sh`;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Migration helpers – GraphQL direct mode
+  // Uses the GitHub GraphQL API (Enterprise Cloud Importer) to migrate repos
+  // from Azure DevOps directly, no CLI needed.
+  // Ref: https://docs.github.com/en/migrations/using-github-enterprise-importer
+  // ---------------------------------------------------------------------------
+
+  const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
+
+  /**
+   * Execute a GitHub GraphQL query/mutation.
+   */
+  const githubGraphQL = async (githubPat, query, variables = {}) => {
+    const res = await fetch(GITHUB_GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `bearer ${githubPat}`,
+      },
+      body: JSON.stringify({ query, variables }),
+    });
+
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(`GitHub GraphQL ${res.status}: ${body}`);
+    }
+
+    const json = await res.json();
+    if (json.errors && json.errors.length > 0) {
+      throw new Error(json.errors.map((e) => e.message).join("; "));
+    }
+    return json.data;
+  };
+
+  /**
+   * Get the GitHub organization ID (node ID) needed for GraphQL mutations.
+   */
+  const getOrgId = async (githubPat, orgLogin) => {
+    const query = `query($login: String!) {
+      organization(login: $login) { id }
+    }`;
+    const data = await githubGraphQL(githubPat, query, { login: orgLogin });
+    if (!data.organization) {
+      throw new Error(`GitHub organization "${orgLogin}" not found.`);
+    }
+    return data.organization.id;
+  };
+
+  /**
+   * Step 1 – Create a migration source for Azure DevOps.
+   */
+  const createMigrationSource = async (githubPat, ownerId) => {
+    const mutation = `mutation($input: CreateMigrationSourceInput!) {
+      createMigrationSource(input: $input) {
+        migrationSource { id name }
+      }
+    }`;
+    const data = await githubGraphQL(githubPat, mutation, {
+      input: {
+        name: "Azure DevOps Source",
+        url: "https://dev.azure.com",
+        ownerId,
+        type: "AZURE_DEVOPS",
+      },
+    });
+    return data.createMigrationSource.migrationSource.id;
+  };
+
+  /**
+   * Step 2 – Start the repository migration.
+   */
+  const startRepositoryMigration = async (
+    githubPat,
+    { sourceId, ownerId, adoOrg, adoProject, repoName, adoPat }
+  ) => {
+    const sourceRepositoryUrl = `https://dev.azure.com/${adoOrg}/${adoProject}/_git/${repoName}`;
+
+    const mutation = `mutation($input: StartRepositoryMigrationInput!) {
+      startRepositoryMigration(input: $input) {
+        repositoryMigration {
+          id
+          state
+          sourceUrl
+          migrationLogUrl
+        }
+      }
+    }`;
+    const data = await githubGraphQL(githubPat, mutation, {
+      input: {
+        sourceId,
+        ownerId,
+        repositoryName: repoName,
+        sourceRepositoryUrl,
+        accessToken: adoPat,
+        gitArchiveUrl: "",
+        metadataArchiveUrl: "",
+        continueOnError: true,
+      },
+    });
+    return data.startRepositoryMigration.repositoryMigration;
+  };
+
+  /**
+   * Step 3 – Poll migration status until complete or failed.
+   */
+  const pollMigrationStatus = async (githubPat, migrationId, onProgress) => {
+    const query = `query($id: ID!) {
+      node(id: $id) {
+        ... on Migration {
+          id
+          state
+          failureReason
+          migrationLogUrl
+          repositoryName
+        }
+      }
+    }`;
+
+    const POLL_INTERVAL = 5000;
+    const MAX_POLLS = 360; // 30 minutes max
+
+    for (let i = 0; i < MAX_POLLS; i++) {
+      const data = await githubGraphQL(githubPat, query, { id: migrationId });
+      const migration = data.node;
+      const state = migration?.state;
+
+      if (onProgress) {
+        onProgress(state, migration);
+      }
+
+      if (state === "SUCCEEDED") {
+        return migration;
+      }
+      if (state === "FAILED" || state === "FAILED_VALIDATION") {
+        throw new Error(
+          `Migration failed: ${migration.failureReason || "unknown reason"}${
+            migration.migrationLogUrl
+              ? ` — log: ${migration.migrationLogUrl}`
+              : ""
+          }`
+        );
+      }
+
+      await new Promise((r) => setTimeout(r, POLL_INTERVAL));
+    }
+
+    throw new Error("Migration timed out after 30 minutes.");
   };
 
   /**
@@ -137,18 +286,29 @@ ${instructions.join("\n")}`;
   };
 
   /**
-   * Handle migration request.
+   * Handle migration request – routes to CLI command or GraphQL based on method.
    */
   const handleMigration = async ({ config, repoInfo }) => {
+    const method = config.migrationMethod || "cli";
+    if (method === "graphql") {
+      return handleGraphQLMigration({ config, repoInfo });
+    }
+    return handleCLIMigration({ config, repoInfo });
+  };
+
+  /**
+   * CLI command mode – generates the gh ado2gh command (existing behavior).
+   */
+  const handleCLIMigration = async ({ config, repoInfo }) => {
     const { githubOrg, githubPat, adoPat, copilotApiKey } = config;
     const { organization, project, repository } = repoInfo;
 
     try {
-      await sendProgress(`Preparing migration for ${organization}/${project}/${repository}...`);
+      await sendProgress(`[CLI] Preparing migration for ${organization}/${project}/${repository}...`);
 
-      // Store migration state
       const migrationState = {
         status: "in_progress",
+        method: "cli",
         startedAt: new Date().toISOString(),
         adoOrg: organization,
         adoProject: project,
@@ -157,7 +317,7 @@ ${instructions.join("\n")}`;
       };
       await chrome.storage.local.set({ migrationState });
 
-      // --- Step 1: AI-assisted analysis ---
+      // AI analysis
       if (copilotApiKey) {
         await sendProgress("Analyzing migration with Copilot…");
         try {
@@ -173,18 +333,14 @@ ${instructions.join("\n")}`;
         }
       }
 
-      // --- Step 2: Generate migration command ---
+      // Generate migration command
       await sendProgress("Generating migration command...");
-
       const command = buildMigrationCommand({
         adoOrg: organization,
         githubOrg,
         repoName: repository,
       });
 
-      await sendProgress("Validating configuration...");
-
-      // Store the generated command and completed state
       const instructions = [
         "1. Install the GitHub CLI: https://cli.github.com/",
         "2. Install the ado2gh extension: gh extension install github/gh-ado2gh",
@@ -205,7 +361,7 @@ ${instructions.join("\n")}`;
       };
       await chrome.storage.local.set({ migrationState: completedState });
 
-      // --- Step 3: AI-assisted review of the generated command ---
+      // AI review
       if (copilotApiKey) {
         await sendProgress("Reviewing migration command with Copilot…");
         try {
@@ -235,14 +391,125 @@ ${instructions.join("\n")}`;
         instructions,
       };
     } catch (err) {
-      const errorState = {
-        status: "failed",
-        error: err.message,
-        failedAt: new Date().toISOString(),
-      };
+      const errorState = { status: "failed", error: err.message, failedAt: new Date().toISOString() };
       await chrome.storage.local.set({ migrationState: errorState });
       await sendProgress(`Migration failed: ${err.message}`, "error");
+      return { success: false, message: `Migration failed: ${err.message}` };
+    }
+  };
 
+  /**
+   * GraphQL direct mode – calls GitHub Enterprise Importer API from the browser.
+   * This actually starts the migration on GitHub's side — no CLI needed.
+   */
+  const handleGraphQLMigration = async ({ config, repoInfo }) => {
+    const { githubOrg, githubPat, adoPat, copilotApiKey } = config;
+    const { organization, project, repository } = repoInfo;
+
+    try {
+      await sendProgress(`[GraphQL] Preparing migration for ${organization}/${project}/${repository}...`);
+
+      const migrationState = {
+        status: "in_progress",
+        method: "graphql",
+        startedAt: new Date().toISOString(),
+        adoOrg: organization,
+        adoProject: project,
+        adoRepo: repository,
+        githubOrg,
+      };
+      await chrome.storage.local.set({ migrationState });
+
+      // AI analysis
+      if (copilotApiKey) {
+        await sendProgress("Analyzing migration with Copilot…");
+        try {
+          const analysis = await analyzeMigration(copilotApiKey, {
+            adoOrg: organization,
+            githubOrg,
+            repo: repository,
+          });
+          await sendAiResult("analysis", analysis);
+          await sendProgress("Migration analysis complete.", "success");
+        } catch (err) {
+          await sendProgress(`Copilot analysis skipped: ${err.message}`, "info");
+        }
+      }
+
+      // Step 1: Get the target org ID
+      await sendProgress("Resolving GitHub organization…");
+      const ownerId = await getOrgId(githubPat, githubOrg);
+
+      // Step 2: Create migration source
+      await sendProgress("Creating Azure DevOps migration source…");
+      const sourceId = await createMigrationSource(githubPat, ownerId);
+
+      // Step 3: Start migration
+      await sendProgress(`Starting migration of ${repository}…`);
+      const migration = await startRepositoryMigration(githubPat, {
+        sourceId,
+        ownerId,
+        adoOrg: organization,
+        adoProject: project,
+        repoName: repository,
+        adoPat,
+      });
+
+      const migrationId = migration.id;
+      await sendProgress(`Migration started (ID: ${migrationId}). Polling status…`, "info");
+
+      // Step 4: Poll until done
+      const result = await pollMigrationStatus(githubPat, migrationId, (state, m) => {
+        sendProgress(`Migration state: ${state}…`, "info");
+      });
+
+      const completedState = {
+        ...migrationState,
+        status: "completed",
+        completedAt: new Date().toISOString(),
+        migrationId,
+        migrationLogUrl: result.migrationLogUrl,
+      };
+      await chrome.storage.local.set({ migrationState: completedState });
+
+      // AI review of the completed migration
+      if (copilotApiKey) {
+        await sendProgress("Getting Copilot post-migration review…");
+        try {
+          const review = await reviewMigrationCommand(copilotApiKey, {
+            command: `GraphQL migration ${migrationId}`,
+            adoOrg: organization,
+            githubOrg,
+            repo: repository,
+            instructions: [
+              "Migration completed via GitHub Enterprise Importer GraphQL API.",
+              `Migration ID: ${migrationId}`,
+              `Log: ${result.migrationLogUrl || "N/A"}`,
+              `Repository is now at: https://github.com/${githubOrg}/${repository}`,
+            ],
+          });
+          await sendAiResult("review", review);
+        } catch (err) {
+          await sendProgress(`Copilot review skipped: ${err.message}`, "info");
+        }
+      }
+
+      const repoUrl = `https://github.com/${githubOrg}/${repository}`;
+      await sendProgress(
+        `✅ Migration complete! Repository is now at ${repoUrl}`,
+        "success"
+      );
+
+      return {
+        success: true,
+        message: `Migration complete! Repo: ${repoUrl}`,
+        migrationId,
+        repoUrl,
+      };
+    } catch (err) {
+      const errorState = { status: "failed", method: "graphql", error: err.message, failedAt: new Date().toISOString() };
+      await chrome.storage.local.set({ migrationState: errorState });
+      await sendProgress(`Migration failed: ${err.message}`, "error");
       return { success: false, message: `Migration failed: ${err.message}` };
     }
   };

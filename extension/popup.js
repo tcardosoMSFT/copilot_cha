@@ -16,6 +16,18 @@
   const aiReviewSection = $("aiReviewSection");
   const aiReviewContent = $("aiReview");
 
+  /** Get selected migration method from radio buttons */
+  const getSelectedMethod = () => {
+    const radio = document.querySelector('input[name="migrationMethod"]:checked');
+    return radio ? radio.value : "cli";
+  };
+
+  /** Set migration method radio button */
+  const setSelectedMethod = (method) => {
+    const radio = document.querySelector(`input[name="migrationMethod"][value="${method}"]`);
+    if (radio) radio.checked = true;
+  };
+
   const showStatus = (message, type = "info") => {
     statusEl.textContent = message;
     statusEl.className = type;
@@ -34,6 +46,7 @@
         "githubPat",
         "adoPat",
         "copilotApiKey",
+        "migrationMethod",
         "currentRepo",
       ]);
 
@@ -41,6 +54,7 @@
       if (data.githubPat) githubPatInput.value = data.githubPat;
       if (data.adoPat) adoPatInput.value = data.adoPat;
       if (data.copilotApiKey) copilotApiKeyInput.value = data.copilotApiKey;
+      if (data.migrationMethod) setSelectedMethod(data.migrationMethod);
 
       if (data.currentRepo) {
         const { organization, project, repository } = data.currentRepo;
@@ -61,6 +75,7 @@
     const githubPat = githubPatInput.value.trim();
     const adoPat = adoPatInput.value.trim();
     const copilotApiKey = copilotApiKeyInput.value.trim();
+    const migrationMethod = getSelectedMethod();
 
     if (!githubOrg) {
       showStatus("GitHub Organization is required.", "error");
@@ -68,7 +83,7 @@
     }
 
     try {
-      await chrome.storage.local.set({ githubOrg, githubPat, adoPat, copilotApiKey });
+      await chrome.storage.local.set({ githubOrg, githubPat, adoPat, copilotApiKey, migrationMethod });
       showStatus("Settings saved successfully.", "success");
       setTimeout(clearStatus, 2000);
     } catch (err) {
@@ -113,6 +128,7 @@
         githubPat: githubPatInput.value.trim(),
         adoPat: adoPatInput.value.trim(),
         copilotApiKey: copilotApiKeyInput.value.trim(),
+        migrationMethod: getSelectedMethod(),
       });
 
       // Send migration request to background worker
@@ -123,6 +139,7 @@
           githubPat: githubPatInput.value.trim(),
           adoPat: adoPatInput.value.trim(),
           copilotApiKey: copilotApiKeyInput.value.trim(),
+          migrationMethod: getSelectedMethod(),
         },
         repoInfo: data.currentRepo,
       });
