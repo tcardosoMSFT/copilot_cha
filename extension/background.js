@@ -159,12 +159,16 @@ ${instructions.join("\n")}`;
    * and the PAT has the required scopes for GitHub Enterprise Importer.
    */
   const checkGraphQLPermissions = async (githubPat, orgLogin) => {
-    // 1. Verify PAT is valid and get the authenticated user
-    const viewerQuery = `query {
+    // Verify PAT is valid, get authenticated user, and check org admin role
+    const query = `query($org: String!) {
       viewer { login }
+      organization(login: $org) {
+        viewerCanAdminister
+      }
     }`;
-    const viewerData = await githubGraphQL(githubPat, viewerQuery);
-    const login = viewerData.viewer?.login;
+    const data = await githubGraphQL(githubPat, query, { org: orgLogin });
+
+    const login = data.viewer?.login;
     if (!login) {
       throw new Error(
         "Invalid GitHub PAT — could not authenticate. " +
@@ -172,37 +176,16 @@ ${instructions.join("\n")}`;
       );
     }
 
-    // 2. Check if user is an org owner
-    const roleQuery = `query($org: String!, $login: String!) {
-      organization(login: $org) {
-        membersWithRole(first: 1, query: $login) {
-          edges {
-            role
-            node { login }
-          }
-        }
-      }
-    }`;
-    const roleData = await githubGraphQL(githubPat, roleQuery, {
-      org: orgLogin,
-      login,
-    });
-
-    const edges = roleData.organization?.membersWithRole?.edges || [];
-    const userEdge = edges.find(
-      (e) => e.node.login.toLowerCase() === login.toLowerCase()
-    );
-
-    if (!userEdge || userEdge.role !== "ADMIN") {
+    const canAdmin = data.organization?.viewerCanAdminister;
+    if (!canAdmin) {
       throw new Error(
         `Permission denied: "${login}" is not an owner of the "${orgLogin}" organization. ` +
         `GitHub Enterprise Importer requires the Organization Owner role. ` +
-        `Current role: ${userEdge?.role || "MEMBER/NONE"}. ` +
         `Ask an org owner to grant you the Owner role, or use the CLI method instead.`
       );
     }
 
-    return { login, role: userEdge.role };
+    return { login };
   };
 
   /**
