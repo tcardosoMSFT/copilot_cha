@@ -50,7 +50,7 @@ test.describe('ADO to GitHub Migration Extension', () => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/popup.html`);
 
-    await expect(page.locator('h1')).toContainText('ADO → GitHub Migration');
+    await expect(page.locator('h1')).toContainText('ADO → GitHub Move');
     await expect(page.locator('#githubOrg')).toBeVisible();
     await expect(page.locator('#githubPat')).toBeVisible();
     await expect(page.locator('#adoPat')).toBeVisible();
@@ -120,7 +120,7 @@ test.describe('ADO to GitHub Migration Extension', () => {
       const btn = document.createElement('button');
       btn.id = BUTTON_ID;
       btn.className = 'ado-migrate-btn';
-      btn.textContent = '🚀 Migrate to GitHub';
+      btn.textContent = '🚀 Move Repo to GitHub';
 
       const headerSelectors = [
         '.repos-summary-header',
@@ -154,7 +154,7 @@ test.describe('ADO to GitHub Migration Extension', () => {
 
     expect(result.injected).toBe(true);
     expect(result.buttonExists).toBe(true);
-    expect(result.buttonText).toBe('🚀 Migrate to GitHub');
+    expect(result.buttonText).toBe('🚀 Move Repo to GitHub');
     expect(result.buttonClass).toContain('ado-migrate-btn');
 
     await page.close();

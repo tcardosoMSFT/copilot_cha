@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "ADO to GitHub Migration",
+  "name": "ADO to GitHub Move",
   "version": "1.0.0",
-  "description": "Migrate Azure DevOps repositories to GitHub",
+  "description": "Move Azure DevOps repositories to GitHub",
   "permissions": ["activeTab", "storage", "scripting"],
   "host_permissions": [
     "https://dev.azure.com/*",

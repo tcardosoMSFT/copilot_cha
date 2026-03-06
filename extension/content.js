@@ -48,6 +48,43 @@
 
   const isRepoPage = () => location.href.includes("/_git/");
 
+  // ---------------------------------------------------------------------------
+  // Toast notification for in-page feedback
+  // ---------------------------------------------------------------------------
+
+  const TOAST_ID = "ado-migrate-toast";
+
+  const showToast = (message, type = "info") => {
+    let toast = document.getElementById(TOAST_ID);
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = TOAST_ID;
+      toast.className = "ado-migrate-toast";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.setAttribute("data-type", type);
+    toast.style.display = "block";
+    toast.style.opacity = "1";
+
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => {
+      toast.style.opacity = "0";
+      setTimeout(() => { toast.style.display = "none"; }, 300);
+    }, type === "error" ? 6000 : 4000);
+  };
+
+  // Listen for progress/AI result messages from the background worker
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === "migration-progress") {
+      showToast(message.message, message.status || "info");
+    }
+    if (message.type === "migration-ai-result") {
+      const label = message.stage === "analysis" ? "🤖 Copilot Analysis" : "🤖 Copilot Review";
+      showToast(`${label} complete — check the extension popup for details.`, "success");
+    }
+  });
+
   const createMigrateButton = () => {
     if (document.getElementById(BUTTON_ID)) return;
 
@@ -58,19 +95,65 @@
     btn.id = BUTTON_ID;
     btn.className = "ado-migrate-btn";
     btn.textContent = "🚀 Move Repo to GitHub";
-    btn.title = `Migrate ${repoInfo.organization}/${repoInfo.project}/${repoInfo.repository} to GitHub`;
+    btn.title = `Move ${repoInfo.organization}/${repoInfo.project}/${repoInfo.repository} to GitHub`;
 
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
+      // Store repo info so the popup can also read it
+      chrome.storage.local.set({ currentRepo: repoInfo });
+
+      // Read saved settings and trigger migration directly
+      const data = await chrome.storage.local.get([
+        "githubOrg",
+        "githubPat",
+        "adoPat",
+        "copilotApiKey",
+      ]);
+
+      if (!data.githubOrg || !data.githubPat || !data.adoPat) {
+        showToast(
+          "⚠️ Missing settings. Please click the extension icon and configure GitHub Org, GitHub PAT, and ADO PAT first.",
+          "error"
+        );
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Moving...";
+      showToast("Starting migration...", "info");
+
       chrome.runtime.sendMessage(
-        { type: "open-popup", repoInfo },
+        {
+          type: "migrate",
+          config: {
+            githubOrg: data.githubOrg,
+            githubPat: data.githubPat,
+            adoPat: data.adoPat,
+            copilotApiKey: data.copilotApiKey || "",
+          },
+          repoInfo,
+        },
         (response) => {
           if (chrome.runtime.lastError) {
-            console.warn("Migration extension:", chrome.runtime.lastError.message);
+            showToast(`Error: ${chrome.runtime.lastError.message}`, "error");
+            btn.disabled = false;
+            btn.textContent = "🚀 Move Repo to GitHub";
+            return;
+          }
+
+          if (response?.success) {
+            showToast(`✅ ${response.message}`, "success");
+            btn.textContent = "✅ Done";
+            setTimeout(() => {
+              btn.disabled = false;
+              btn.textContent = "🚀 Move Repo to GitHub";
+            }, 5000);
+          } else {
+            showToast(`❌ ${response?.message || "Migration failed."}`, "error");
+            btn.disabled = false;
+            btn.textContent = "🚀 Move Repo to GitHub";
           }
         }
       );
-      // Store repo info so the popup can read it
-      chrome.storage.local.set({ currentRepo: repoInfo });
     });
 
     // Try to inject into the ADO repo header toolbar
