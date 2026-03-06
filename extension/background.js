@@ -249,8 +249,7 @@ ${instructions.join("\n")}`;
         repositoryName: repoName,
         sourceRepositoryUrl,
         accessToken: adoPat,
-        gitArchiveUrl: "",
-        metadataArchiveUrl: "",
+        githubPat,
         continueOnError: true,
       },
     });
