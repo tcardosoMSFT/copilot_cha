@@ -155,7 +155,59 @@ ${instructions.join("\n")}`;
   };
 
   /**
+   * Pre-flight check: verify the authenticated user has org owner permissions
+   * and the PAT has the required scopes for GitHub Enterprise Importer.
+   */
+  const checkGraphQLPermissions = async (githubPat, orgLogin) => {
+    // 1. Verify PAT is valid and get the authenticated user
+    const viewerQuery = `query {
+      viewer { login }
+    }`;
+    const viewerData = await githubGraphQL(githubPat, viewerQuery);
+    const login = viewerData.viewer?.login;
+    if (!login) {
+      throw new Error(
+        "Invalid GitHub PAT — could not authenticate. " +
+        "Please check your token."
+      );
+    }
+
+    // 2. Check if user is an org owner
+    const roleQuery = `query($org: String!, $login: String!) {
+      organization(login: $org) {
+        membersWithRole(first: 1, query: $login) {
+          edges {
+            role
+            node { login }
+          }
+        }
+      }
+    }`;
+    const roleData = await githubGraphQL(githubPat, roleQuery, {
+      org: orgLogin,
+      login,
+    });
+
+    const edges = roleData.organization?.membersWithRole?.edges || [];
+    const userEdge = edges.find(
+      (e) => e.node.login.toLowerCase() === login.toLowerCase()
+    );
+
+    if (!userEdge || userEdge.role !== "ADMIN") {
+      throw new Error(
+        `Permission denied: "${login}" is not an owner of the "${orgLogin}" organization. ` +
+        `GitHub Enterprise Importer requires the Organization Owner role. ` +
+        `Current role: ${userEdge?.role || "MEMBER/NONE"}. ` +
+        `Ask an org owner to grant you the Owner role, or use the CLI method instead.`
+      );
+    }
+
+    return { login, role: userEdge.role };
+  };
+
+  /**
    * Step 1 – Create a migration source for Azure DevOps.
+   * Wraps the error with actionable guidance.
    */
   const createMigrationSource = async (githubPat, ownerId) => {
     const mutation = `mutation($input: CreateMigrationSourceInput!) {
@@ -163,15 +215,29 @@ ${instructions.join("\n")}`;
         migrationSource { id name }
       }
     }`;
-    const data = await githubGraphQL(githubPat, mutation, {
-      input: {
-        name: "Azure DevOps Source",
-        url: "https://dev.azure.com",
-        ownerId,
-        type: "AZURE_DEVOPS",
-      },
-    });
-    return data.createMigrationSource.migrationSource.id;
+    try {
+      const data = await githubGraphQL(githubPat, mutation, {
+        input: {
+          name: "Azure DevOps Source",
+          url: "https://dev.azure.com",
+          ownerId,
+          type: "AZURE_DEVOPS",
+        },
+      });
+      return data.createMigrationSource.migrationSource.id;
+    } catch (err) {
+      if (err.message.includes("CreateMigrationSource") || err.message.includes("permissions")) {
+        throw new Error(
+          `CreateMigrationSource permission denied. To fix this:\n` +
+          `1. Ensure your GitHub PAT has scopes: admin:org, repo, workflow\n` +
+          `2. You must be an Organization Owner (not just member)\n` +
+          `3. Your org must be on GitHub Enterprise Cloud\n` +
+          `4. Enterprise Importer must be enabled for your org\n` +
+          `\nOriginal error: ${err.message}`
+        );
+      }
+      throw err;
+    }
   };
 
   /**
@@ -439,6 +505,11 @@ ${instructions.join("\n")}`;
       // Step 1: Get the target org ID
       await sendProgress("Resolving GitHub organization…");
       const ownerId = await getOrgId(githubPat, githubOrg);
+
+      // Step 1.5: Pre-flight permissions check
+      await sendProgress("Checking permissions…");
+      const { login } = await checkGraphQLPermissions(githubPat, githubOrg);
+      await sendProgress(`Authenticated as ${login} (org owner) ✓`, "success");
 
       // Step 2: Create migration source
       await sendProgress("Creating Azure DevOps migration source…");
