@@ -118,8 +118,8 @@
         return;
       }
 
-      const method = data.migrationMethod || "cli";
-      const methodLabel = method === "graphql" ? "GraphQL" : "CLI";
+      const method = "graphql";
+      const methodLabel = "GraphQL";
 
       btn.disabled = true;
       btn.textContent = `⏳ Moving (${methodLabel})...`;
