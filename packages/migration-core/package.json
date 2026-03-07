@@ -1,0 +1,23 @@
+{
+  "name": "@ado-migrator/migration-core",
+  "version": "1.0.0",
+  "description": "Shared migration logic for ADO to GitHub migrations",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./copilot": "./src/copilot-client.js",
+    "./github": "./src/github-client.js",
+    "./migration": "./src/migration-engine.js"
+  },
+  "scripts": {
+    "test": "echo \"No tests yet\""
+  },
+  "dependencies": {
+    "@github/copilot-sdk": "^0.1.30",
+    "@octokit/rest": "^20.0.2",
+    "chalk": "^5.4.1",
+    "execa": "^9.5.2",
+    "ora": "^8.1.1"
+  }
+}

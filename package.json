@@ -1,13 +1,23 @@
 {
-  "name": "ado-to-github-chrome-extension",
+  "name": "ado-to-github-migrator",
   "version": "1.0.0",
-  "description": "Chrome extension to migrate Azure DevOps repos to GitHub",
+  "description": "ADO to GitHub migration tools - Chrome extension and native app",
   "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/native-migrator/backend",
+    "apps/native-migrator/frontend",
+    "apps/native-migrator/electron",
+    "scripts"
+  ],
   "scripts": {
     "test": "npx playwright test",
     "test:headed": "npx playwright test --headed",
     "test:debug": "npx playwright test --debug",
-    "migrate": "node scripts/migrate.js"
+    "migrate": "node scripts/migrate.js",
+    "app:dev": "npm run dev --workspace=@ado-migrator/backend & npm run dev --workspace=@ado-migrator/frontend",
+    "app:build": "npm run build --workspace=@ado-migrator/frontend && npm run build --workspace=@ado-migrator/electron",
+    "app:start": "npm run start --workspace=@ado-migrator/app"
   },
   "devDependencies": {
     "@playwright/test": "^1.40.0",

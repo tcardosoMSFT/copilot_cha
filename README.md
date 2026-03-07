@@ -1,20 +1,102 @@
-# ADO to GitHub Browser Extension
+# ADO to GitHub Migration Toolkit
 
-A Chromium-based extension that moves Azure DevOps repositories to GitHub — directly from the ADO page, with two  methods and optional AI-assisted guidance via the GitHub Copilot SDK.
+A complete toolkit for migrating Azure DevOps repositories to GitHub with AI-powered assistance. Available as a **Chrome Extension**, **CLI tool**, and **Native Desktop App**.
 
-## Features
+## 📦 What's Included
 
-- **In-page "Move Repo to GitHub" button** — appears automatically on ADO repo pages (`/_git/` URLs)
-- **Two migration methods:**
-  - **⚡ GraphQL Direct** — migrates via the [GitHub Enterprise Importer GraphQL API](https://docs.github.com/en/migrations/using-github-enterprise-importer) directly from the browser, no CLI needed
-  - **🖥️ CLI Command** — generates a `gh ado2gh` command to run locally
-- **AI-assisted migration** (optional) — uses the GitHub Copilot SDK (GitHub Models API) to provide:
-  - Pre-migration analysis with checklist and risk areas
-  - Post-migration review with recommendations
-- **Popup settings panel** — configure GitHub Org, PATs, and migration method
-- **Toast notifications** — real-time progress feedback on the ADO page
-- **Auto-opens settings** — if PATs are not configured, clicking the button opens the config panel automatically
-- Supports both `dev.azure.com` and `*.visualstudio.com` URLs
+### 🖥️ Native Desktop App (NEW)
+Cross-platform Electron app with:
+- Full-featured GUI for batch migrations and assessments
+- Real-time migration progress tracking
+- Repository assessment against GitHub best practices
+- AI-powered analysis via GitHub Copilot SDK
+- Secure PAT storage using OS-level encryption
+- System tray integration for background operation
+
+### 🧩 Browser Extension
+Chromium extension that adds a button to ADO repo pages:
+- One-click migration directly from Azure DevOps
+- In-page toast notifications
+- GraphQL or CLI migration modes
+- Optional AI-assisted pre/post-migration review
+
+### 💻 CLI Tool
+Command-line migration with Copilot integration:
+- Wraps `gh ado2gh` with AI recommendations
+- Pre-migration analysis and risk assessment
+- Post-migration script review
+- Batch migration support
+
+## 🚀 Quick Start
+
+### Native App (Recommended for batch migrations)
+
+```bash
+# Install dependencies
+npm install
+
+# Run in development
+npm run app:dev
+
+# Build for your platform
+npm run app:build
+```
+
+Then launch the app, configure PATs in the Settings tab, and start migrating.
+
+### Browser Extension (Best for single repos)
+
+1. Load `extension/` folder in [Chrome Extensions](chrome://extensions)
+2. Navigate to any ADO repo page
+3. Click "🚀 Move Repo to GitHub" button
+
+### CLI (Best for automation)
+
+```bash
+# Install CLI dependencies
+npm install --workspace=scripts
+
+# Run migration
+node scripts/migrate.js --ado-org myorg --ado-project myproject --ado-repo myrepo --github-org dest-org
+```
+
+## 📊 Features Comparison
+
+| Feature | Native App | Extension | CLI |
+|---------|-----------|-----------|-----|
+| Batch Migrations | ✅ | ❌ | ⚠️ Manual |
+| Repository Assessment | ✅ | ❌ | ❌ |
+| Auto-create Issues | ✅ | ❌ | ❌ |
+| Real-time Progress | ✅ | ✅ | ⚠️ Terminal |
+| AI Analysis (Copilot) | ✅ | ✅ | ✅ |
+| Secure Credential Storage | ✅ OS Keychain | ⚠️ LocalStorage | ⚠️ Env Vars |
+| System Tray | ✅ | ❌ | ❌ |
+| No Installation | ❌ | ✅ | ✅ |
+
+## 🏗️ Architecture
+
+This is a **monorepo** with shared code:
+
+```
+copilot_cha/
+├── packages/
+│   └── migration-core/        # Shared library (Copilot + GitHub APIs)
+├── apps/
+│   └── native-migrator/       # Native desktop app
+│       ├── backend/           # Fastify API server
+│       ├── frontend/          # React GUI
+│       └── electron/          # Electron wrapper
+├── extension/                 # Chrome extension (Manifest V3)
+└── scripts/                   # CLI tool
+```
+
+**Shared `migration-core` library** provides:
+- Copilot SDK client (`copilot-client.js`)
+- GitHub REST/GraphQL APIs (`github-client.js`)
+- Migration orchestration (`migration-engine.js`)
+- Repository assessment (`assessment.js`)
+
+All three apps use this library to avoid code duplication.
 
 ## Prerequisites
 

@@ -1,0 +1,25 @@
+{
+  "name": "@ado-migrator/backend",
+  "version": "1.0.0",
+  "description": "Backend daemon for ADO to GitHub migration app",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "build": "pkg . -t node18-win-x64,node18-macos-x64,node18-linux-x64 -o dist/native-migrator"
+  },
+  "dependencies": {
+    "@ado-migrator/migration-core": "*",
+    "fastify": "^4.26.0",
+    "@fastify/websocket": "^10.0.0",
+    "@fastify/cors": "^9.0.0",
+    "execa": "^9.5.2",
+    "keytar": "^7.9.0",
+    "pino": "^8.19.0",
+    "pino-pretty": "^10.3.1"
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1"
+  }
+}
