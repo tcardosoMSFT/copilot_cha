@@ -1,6 +1,6 @@
-# ADO to GitHub Chrome Extension
+# ADO to GitHub Browser Extension
 
-A Chrome extension that migrates Azure DevOps repositories to GitHub — directly from the ADO page, with two migration methods and optional AI-assisted guidance via the GitHub Copilot SDK (Anthropic).
+A Chromium-based extension that moves Azure DevOps repositories to GitHub — directly from the ADO page, with two  methods and optional AI-assisted guidance via the GitHub Copilot SDK.
 
 ## Features
 
