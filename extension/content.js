@@ -112,9 +112,11 @@
 
       if (!data.githubOrg || !data.githubPat || !data.adoPat) {
         showToast(
-          "⚠️ Missing settings. Please click the extension icon and configure GitHub Org, GitHub PAT, and ADO PAT first.",
+          "⚠️ Missing settings — opening configuration panel…",
           "error"
         );
+        // Open the popup in a new window so the user can fill in the fields
+        chrome.runtime.sendMessage({ type: "open-settings" });
         return;
       }
 

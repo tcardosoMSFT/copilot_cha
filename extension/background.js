@@ -586,6 +586,20 @@ ${instructions.join("\n")}`;
       return false;
     }
 
+    if (message.type === "open-settings") {
+      // Open the popup as a standalone window so the user can fill in settings
+      const popupUrl = chrome.runtime.getURL("popup.html");
+      chrome.windows.create({
+        url: popupUrl,
+        type: "popup",
+        width: 420,
+        height: 580,
+        focused: true,
+      });
+      sendResponse({ success: true });
+      return false;
+    }
+
     if (message.type === "get-migration-status") {
       chrome.storage.local.get(["migrationState"]).then((data) => {
         sendResponse({ success: true, state: data.migrationState || null });
