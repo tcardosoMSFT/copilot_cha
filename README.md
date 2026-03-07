@@ -1,20 +1,102 @@
-# ADO to GitHub Browser Extension
+# ADO to GitHub Migration Toolkit
 
-A Chromium-based extension that moves Azure DevOps repositories to GitHub — directly from the ADO page, with two  methods and optional AI-assisted guidance via the GitHub Copilot SDK.
+A complete toolkit for migrating Azure DevOps repositories to GitHub with AI-powered assistance. Available as a **Chrome Extension**, **CLI tool**, and **Native Desktop App**.
 
-## Features
+## 📦 What's Included
 
-- **In-page "Move Repo to GitHub" button** — appears automatically on ADO repo pages (`/_git/` URLs)
-- **Two migration methods:**
-  - **⚡ GraphQL Direct** — migrates via the [GitHub Enterprise Importer GraphQL API](https://docs.github.com/en/migrations/using-github-enterprise-importer) directly from the browser, no CLI needed
-  - **🖥️ CLI Command** — generates a `gh ado2gh` command to run locally
-- **AI-assisted migration** (optional) — uses the GitHub Copilot SDK (Anthropic API) to provide:
-  - Pre-migration analysis with checklist and risk areas
-  - Post-migration review with recommendations
-- **Popup settings panel** — configure GitHub Org, PATs, Copilot API key, and migration method
-- **Toast notifications** — real-time progress feedback on the ADO page
-- **Auto-opens settings** — if PATs are not configured, clicking the button opens the config panel automatically
-- Supports both `dev.azure.com` and `*.visualstudio.com` URLs
+### 🖥️ Native Desktop App (NEW)
+Cross-platform Electron app with:
+- Full-featured GUI for batch migrations and assessments
+- Real-time migration progress tracking
+- Repository assessment against GitHub best practices
+- AI-powered analysis via GitHub Copilot SDK
+- Secure PAT storage using OS-level encryption
+- System tray integration for background operation
+
+### 🧩 Browser Extension
+Chromium extension that adds a button to ADO repo pages:
+- One-click migration directly from Azure DevOps
+- In-page toast notifications
+- GraphQL or CLI migration modes
+- Optional AI-assisted pre/post-migration review
+
+### 💻 CLI Tool
+Command-line migration with Copilot integration:
+- Wraps `gh ado2gh` with AI recommendations
+- Pre-migration analysis and risk assessment
+- Post-migration script review
+- Batch migration support
+
+## 🚀 Quick Start
+
+### Native App (Recommended for batch migrations)
+
+```bash
+# Install dependencies
+npm install
+
+# Run in development
+npm run app:dev
+
+# Build for your platform
+npm run app:build
+```
+
+Then launch the app, configure PATs in the Settings tab, and start migrating.
+
+### Browser Extension (Best for single repos)
+
+1. Load `extension/` folder in [Chrome Extensions](chrome://extensions)
+2. Navigate to any ADO repo page
+3. Click "🚀 Move Repo to GitHub" button
+
+### CLI (Best for automation)
+
+```bash
+# Install CLI dependencies
+npm install --workspace=scripts
+
+# Run migration
+node scripts/migrate.js --ado-org myorg --ado-project myproject --ado-repo myrepo --github-org dest-org
+```
+
+## 📊 Features Comparison
+
+| Feature | Native App | Extension | CLI |
+|---------|-----------|-----------|-----|
+| Batch Migrations | ✅ | ❌ | ⚠️ Manual |
+| Repository Assessment | ✅ | ❌ | ❌ |
+| Auto-create Issues | ✅ | ❌ | ❌ |
+| Real-time Progress | ✅ | ✅ | ⚠️ Terminal |
+| AI Analysis (Copilot) | ✅ | ✅ | ✅ |
+| Secure Credential Storage | ✅ OS Keychain | ⚠️ LocalStorage | ⚠️ Env Vars |
+| System Tray | ✅ | ❌ | ❌ |
+| No Installation | ❌ | ✅ | ✅ |
+
+## 🏗️ Architecture
+
+This is a **monorepo** with shared code:
+
+```
+copilot_cha/
+├── packages/
+│   └── migration-core/        # Shared library (Copilot + GitHub APIs)
+├── apps/
+│   └── native-migrator/       # Native desktop app
+│       ├── backend/           # Fastify API server
+│       ├── frontend/          # React GUI
+│       └── electron/          # Electron wrapper
+├── extension/                 # Chrome extension (Manifest V3)
+└── scripts/                   # CLI tool
+```
+
+**Shared `migration-core` library** provides:
+- Copilot SDK client (`copilot-client.js`)
+- GitHub REST/GraphQL APIs (`github-client.js`)
+- Migration orchestration (`migration-engine.js`)
+- Repository assessment (`assessment.js`)
+
+All three apps use this library to avoid code duplication.
 
 ## Prerequisites
 
@@ -26,7 +108,7 @@ A Chromium-based extension that moves Azure DevOps repositories to GitHub — di
   - Work Items: Read
 - **GitHub PAT** (classic) with scopes: `admin:org`, `repo`, `workflow`
 - **GitHub Enterprise Cloud** organization (required for GraphQL Direct mode)
-- *(Optional)* **Anthropic API key** for AI-assisted analysis
+- *(Optional)* A **GitHub Copilot subscription** or GitHub Models access for AI-assisted analysis
 
 > **For CLI mode only**, you also need:
 > - [GitHub CLI](https://cli.github.com/) (`gh`)
@@ -104,7 +186,7 @@ You then run the generated script locally with the `gh` CLI.
 
 ### AI-Assisted Migration (Copilot SDK)
 
-When a **Copilot API Key** (Anthropic) is configured, the extension calls the Anthropic API to provide:
+When a **GitHub PAT** with access to GitHub Models is configured, the extension calls the GitHub Models API to provide:
 
 - **🤖 Migration Analysis** — considerations, pre-migration checklist, and risk areas
 - **🤖 Script/Migration Review** — summary, potential issues, recommendations, and post-migration steps
@@ -118,7 +200,6 @@ For batch/automated migrations, use the standalone script in `scripts/`:
 ```bash
 cd scripts
 npm install
-export ANTHROPIC_API_KEY="your-api-key"  # optional, for AI features
 node migrate.js --ado-org SOURCE --github-org DEST --repo REPO
 ```
 
@@ -153,7 +234,7 @@ copilot_cha/
 │   └── icons/              # Extension icons
 ├── scripts/                # Standalone migration script
 │   ├── migrate.js          # CLI migration with AI-assisted guidance
-│   ├── package.json        # Script dependencies (Anthropic SDK, etc.)
+│   ├── package.json        # Script dependencies (Copilot SDK, etc.)
 │   └── README.md           # Script documentation
 ├── tests/                  # Playwright E2E tests
 │   ├── extension.spec.js   # Test suite
@@ -170,9 +251,8 @@ copilot_cha/
 | Field | Description | Required |
 |---|---|---|
 | **GitHub Organization** | Target GitHub org for migration | Yes |
-| **GitHub PAT** | GitHub personal access token (`admin:org`, `repo`, `workflow`) | Yes |
+| **GitHub PAT** | GitHub personal access token (`admin:org`, `repo`, `workflow`) — also enables AI analysis | Yes |
 | **Azure DevOps PAT** | ADO personal access token (Code, Identity, Project, Work Items: Read) | Yes |
-| **Copilot API Key** | Anthropic API key for AI-assisted analysis | No |
 | **Migration Method** | `GraphQL Direct` or `CLI Command` | Yes (default: CLI) |
 
 ### Environment Variables (for standalone script)
@@ -180,7 +260,6 @@ copilot_cha/
 | Variable | Description |
 |---|---|
 | `ADO_PAT` | Azure DevOps Personal Access Token |
-| `GH_PAT` | GitHub Personal Access Token |
-| `ANTHROPIC_API_KEY` | Anthropic API key (or `COPILOT_API_KEY`) |
+| `GH_PAT` | GitHub Personal Access Token (also used for Copilot SDK auth) |
 
 > **Security:** Never commit PATs to source control. Use environment variables or a `.env` file (add `.env` to `.gitignore`).

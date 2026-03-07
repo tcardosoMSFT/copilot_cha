@@ -8,7 +8,6 @@
   const githubOrgInput = $("githubOrg");
   const githubPatInput = $("githubPat");
   const adoPatInput = $("adoPat");
-  const copilotApiKeyInput = $("copilotApiKey");
   const saveBtn = $("saveBtn");
   const migrateBtn = $("migrateBtn");
   const aiAnalysisSection = $("aiAnalysisSection");
@@ -45,7 +44,6 @@
         "githubOrg",
         "githubPat",
         "adoPat",
-        "copilotApiKey",
         "migrationMethod",
         "currentRepo",
       ]);
@@ -53,7 +51,6 @@
       if (data.githubOrg) githubOrgInput.value = data.githubOrg;
       if (data.githubPat) githubPatInput.value = data.githubPat;
       if (data.adoPat) adoPatInput.value = data.adoPat;
-      if (data.copilotApiKey) copilotApiKeyInput.value = data.copilotApiKey;
       if (data.migrationMethod) setSelectedMethod(data.migrationMethod);
 
       if (data.currentRepo) {
@@ -74,7 +71,6 @@
     const githubOrg = githubOrgInput.value.trim();
     const githubPat = githubPatInput.value.trim();
     const adoPat = adoPatInput.value.trim();
-    const copilotApiKey = copilotApiKeyInput.value.trim();
     const migrationMethod = getSelectedMethod();
 
     if (!githubOrg) {
@@ -83,7 +79,7 @@
     }
 
     try {
-      await chrome.storage.local.set({ githubOrg, githubPat, adoPat, copilotApiKey, migrationMethod });
+      await chrome.storage.local.set({ githubOrg, githubPat, adoPat, migrationMethod });
       showStatus("Settings saved successfully.", "success");
       setTimeout(clearStatus, 2000);
     } catch (err) {
@@ -127,7 +123,6 @@
         githubOrg: githubOrgInput.value.trim(),
         githubPat: githubPatInput.value.trim(),
         adoPat: adoPatInput.value.trim(),
-        copilotApiKey: copilotApiKeyInput.value.trim(),
         migrationMethod: getSelectedMethod(),
       });
 
@@ -138,7 +133,6 @@
           githubOrg: githubOrgInput.value.trim(),
           githubPat: githubPatInput.value.trim(),
           adoPat: adoPatInput.value.trim(),
-          copilotApiKey: copilotApiKeyInput.value.trim(),
           migrationMethod: getSelectedMethod(),
         },
         repoInfo: data.currentRepo,

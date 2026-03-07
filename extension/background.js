@@ -2,51 +2,48 @@
   "use strict";
 
   // ---------------------------------------------------------------------------
-  // Copilot / Anthropic API helpers (browser-compatible, no Node SDK needed)
+  // GitHub Models API helpers (browser-compatible, uses GitHub PAT for auth)
   // ---------------------------------------------------------------------------
 
-  const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
-  const COPILOT_MODEL = "claude-sonnet-4-20250514";
+  const GITHUB_MODELS_API_URL = "https://models.inference.ai.azure.com/chat/completions";
+  const COPILOT_MODEL = "gpt-4o";
 
   /**
-   * Send a prompt to the Anthropic API and return the assistant text response.
-   * This mirrors the `askCopilot` helper from scripts/migrate.js but uses
-   * plain `fetch` so it works inside a service-worker / browser context.
+   * Send a prompt to GitHub Models API and return the assistant text response.
+   * Uses the OpenAI-compatible chat completions format with the user's GitHub
+   * PAT for authentication — no separate API key needed.
    */
-  const askCopilot = async (apiKey, systemPrompt, userPrompt) => {
-    const res = await fetch(ANTHROPIC_API_URL, {
+  const askCopilot = async (githubPat, systemPrompt, userPrompt) => {
+    const res = await fetch(GITHUB_MODELS_API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true",
+        Authorization: `Bearer ${githubPat}`,
       },
       body: JSON.stringify({
         model: COPILOT_MODEL,
         max_tokens: 2048,
-        system: systemPrompt,
-        messages: [{ role: "user", content: userPrompt }],
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
       }),
     });
 
     if (!res.ok) {
       const body = await res.text();
-      throw new Error(`Anthropic API ${res.status}: ${body}`);
+      throw new Error(`GitHub Models API ${res.status}: ${body}`);
     }
 
     const data = await res.json();
-    return data.content
-      .filter((block) => block.type === "text")
-      .map((block) => block.text)
-      .join("\n");
+    return data.choices?.[0]?.message?.content || "";
   };
 
   /**
    * Analyze the planned migration and produce a checklist.
    * Mirrors `analyzeMigration` from scripts/migrate.js.
    */
-  const analyzeMigration = async (apiKey, { adoOrg, githubOrg, repo }) => {
+  const analyzeMigration = async (githubPat, { adoOrg, githubOrg, repo }) => {
     const systemPrompt =
       "You are a DevOps migration expert. You help teams migrate repositories from Azure DevOps to GitHub. Be concise and actionable.";
 
@@ -60,7 +57,7 @@ Please provide:
 
 Keep it concise.`;
 
-    return askCopilot(apiKey, systemPrompt, userPrompt);
+    return askCopilot(githubPat, systemPrompt, userPrompt);
   };
 
   /**
@@ -68,7 +65,7 @@ Keep it concise.`;
    * Adapted from `reviewGeneratedScript` in scripts/migrate.js – instead of
    * reading a file it reviews the generated CLI command and configuration.
    */
-  const reviewMigrationCommand = async (apiKey, { command, adoOrg, githubOrg, repo, instructions }) => {
+  const reviewMigrationCommand = async (githubPat, { command, adoOrg, githubOrg, repo, instructions }) => {
     const systemPrompt =
       "You are a DevOps migration expert reviewing an auto-generated migration command produced by gh ado2gh. Point out potential issues and recommend improvements. Be concise.";
 
@@ -91,7 +88,7 @@ ${command}
 Setup instructions:
 ${instructions.join("\n")}`;
 
-    return askCopilot(apiKey, systemPrompt, userPrompt);
+    return askCopilot(githubPat, systemPrompt, userPrompt);
   };
 
   // ---------------------------------------------------------------------------
@@ -348,7 +345,7 @@ ${instructions.join("\n")}`;
    * CLI command mode – generates the gh ado2gh command (existing behavior).
    */
   const handleCLIMigration = async ({ config, repoInfo }) => {
-    const { githubOrg, githubPat, adoPat, copilotApiKey } = config;
+    const { githubOrg, githubPat, adoPat } = config;
     const { organization, project, repository } = repoInfo;
 
     try {
@@ -366,10 +363,10 @@ ${instructions.join("\n")}`;
       await chrome.storage.local.set({ migrationState });
 
       // AI analysis
-      if (copilotApiKey) {
-        await sendProgress("Analyzing migration with Copilot…");
+      if (githubPat) {
+        await sendProgress("Analyzing migration with Copilot\u2026");
         try {
-          const analysis = await analyzeMigration(copilotApiKey, {
+          const analysis = await analyzeMigration(githubPat, {
             adoOrg: organization,
             githubOrg,
             repo: repository,
@@ -410,10 +407,10 @@ ${instructions.join("\n")}`;
       await chrome.storage.local.set({ migrationState: completedState });
 
       // AI review
-      if (copilotApiKey) {
-        await sendProgress("Reviewing migration command with Copilot…");
+      if (githubPat) {
+        await sendProgress("Reviewing migration command with Copilot\u2026");
         try {
-          const review = await reviewMigrationCommand(copilotApiKey, {
+          const review = await reviewMigrationCommand(githubPat, {
             command,
             adoOrg: organization,
             githubOrg,
@@ -451,7 +448,7 @@ ${instructions.join("\n")}`;
    * This actually starts the migration on GitHub's side — no CLI needed.
    */
   const handleGraphQLMigration = async ({ config, repoInfo }) => {
-    const { githubOrg, githubPat, adoPat, copilotApiKey } = config;
+    const { githubOrg, githubPat, adoPat } = config;
     const { organization, project, repository } = repoInfo;
 
     try {
@@ -469,10 +466,10 @@ ${instructions.join("\n")}`;
       await chrome.storage.local.set({ migrationState });
 
       // AI analysis
-      if (copilotApiKey) {
-        await sendProgress("Analyzing migration with Copilot…");
+      if (githubPat) {
+        await sendProgress("Analyzing migration with Copilot\u2026");
         try {
-          const analysis = await analyzeMigration(copilotApiKey, {
+          const analysis = await analyzeMigration(githubPat, {
             adoOrg: organization,
             githubOrg,
             repo: repository,
@@ -526,10 +523,10 @@ ${instructions.join("\n")}`;
       await chrome.storage.local.set({ migrationState: completedState });
 
       // AI review of the completed migration
-      if (copilotApiKey) {
-        await sendProgress("Getting Copilot post-migration review…");
+      if (githubPat) {
+        await sendProgress("Getting Copilot post-migration review\u2026");
         try {
-          const review = await reviewMigrationCommand(copilotApiKey, {
+          const review = await reviewMigrationCommand(githubPat, {
             command: `GraphQL migration ${migrationId}`,
             adoOrg: organization,
             githubOrg,

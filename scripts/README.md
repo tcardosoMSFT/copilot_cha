@@ -21,8 +21,7 @@ Set environment variables (or pass as CLI flags):
 
 ```bash
 export ADO_PAT="your-azure-devops-pat"
-export GH_PAT="your-github-pat"
-export ANTHROPIC_API_KEY="your-api-key"   # for Copilot SDK AI features
+export GH_PAT="your-github-pat"          # also used for Copilot SDK AI features
 ```
 
 ## Usage

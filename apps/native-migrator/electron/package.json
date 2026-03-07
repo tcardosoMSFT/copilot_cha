@@ -1,0 +1,47 @@
+{
+  "name": "@ado-migrator/app",
+  "version": "1.0.0",
+  "description": "Electron wrapper for ADO to GitHub migration app",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder build --win --mac --linux",
+    "build:win": "electron-builder build --win",
+    "build:mac": "electron-builder build --mac",
+    "build:linux": "electron-builder build --linux"
+  },
+  "dependencies": {
+    "@ado-migrator/backend": "*"
+  },
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.github.ado-migrator",
+    "productName": "ADO to GitHub Migrator",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "preload.js",
+      "../frontend/dist/**/*",
+      "../backend/src/**/*",
+      "../backend/node_modules/**/*",
+      "../../packages/migration-core/src/**/*"
+    ],
+    "win": {
+      "target": ["nsis"],
+      "icon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "icon": "assets/icon.icns"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "icon": "assets/icon.png"
+    }
+  }
+}
