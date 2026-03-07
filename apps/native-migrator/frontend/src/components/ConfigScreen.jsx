@@ -32,7 +32,7 @@ export function ConfigScreen() {
             Configuration
           </h2>
           <p className="text-sm text-gray-600">
-            Configure your GitHub and Azure DevOps credentials to enable migrations.
+            Configure your GitHub and Azure DevOps credentials to enable repo moves.
           </p>
         </div>
 
@@ -49,7 +49,7 @@ export function ConfigScreen() {
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <p className="mt-1 text-xs text-gray-500">
-            The target GitHub organization for migrations
+            The target GitHub organization for repo moves
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export function ConfigScreen() {
         {/* Migration Method */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Migration Method
+            Move Method
           </label>
           <div className="space-y-2">
             <label className="flex items-center space-x-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
@@ -124,7 +124,7 @@ export function ConfigScreen() {
               <div>
                 <div className="font-medium text-sm">⚡ GraphQL Direct</div>
                 <div className="text-xs text-gray-500">
-                  Migrate via GitHub Enterprise Importer API (requires Org Owner role)
+                  Move via GitHub Enterprise Importer API (requires Org Owner role)
                 </div>
               </div>
             </label>

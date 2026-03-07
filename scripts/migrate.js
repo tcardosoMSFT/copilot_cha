@@ -85,17 +85,16 @@ async function askCopilot(client, systemPrompt, userPrompt) {
   const session = await client.createSession({
     model: "gpt-4.1",
     systemMessage: {
-      mode: "replace",
+      mode: "append",
       content: systemPrompt,
     },
-    infiniteSessions: { enabled: false },
   });
 
   try {
-    const response = await session.sendAndWait({ prompt: userPrompt });
+    const response = await session.sendAndWait({ prompt: userPrompt }, 60000);
     return response?.data?.content || "";
   } finally {
-    await session.disconnect();
+    await session.destroy();
   }
 }
 

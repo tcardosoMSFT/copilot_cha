@@ -23,7 +23,7 @@ function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center py-4">
               <h1 className="text-2xl font-bold text-gray-900">
-                🚀 ADO to GitHub Migration
+                🚀 Move ADO repo to GitHub
               </h1>
               <div className="flex items-center space-x-2">
                 <span className="text-sm text-gray-500">v1.0.0</span>
@@ -48,7 +48,7 @@ function App() {
                 onClick={() => setActiveTab('migrations')}
                 disabled={!isConfigured}
               >
-                📦 Migrations
+                📦 Move Repo
               </TabButton>
               <TabButton
                 active={currentTab === 'assessments'}

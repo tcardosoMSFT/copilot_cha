@@ -139,6 +139,7 @@ export async function createIssue(client, { owner, repo, title, body, labels = [
   return {
     number: data.number,
     html_url: data.html_url,
+    title: data.title,
   };
 }
 

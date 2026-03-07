@@ -6,6 +6,8 @@
  * 
  * Uses lazy import to avoid blocking server startup when SDK has
  * ESM resolution issues.
+ * 
+ * SDK lifecycle: client.start() → client.createSession() → session.sendAndWait() → session.destroy() → client.stop()
  */
 
 let CopilotClient;
@@ -19,20 +21,23 @@ async function loadSDK() {
 }
 
 /**
- * Create a CopilotClient instance with authentication
+ * Create and start a CopilotClient instance
  * @param {string} [githubToken] - GitHub PAT for authentication
- * @returns {Promise<object>}
+ * @returns {Promise<object>} Started CopilotClient
  */
 export async function createCopilotClient(githubToken) {
   const Client = await loadSDK();
-  return new Client({
-    ...(githubToken ? { githubToken } : {}),
+  const client = new Client({
+    ...(githubToken ? { env: { ...process.env, GITHUB_TOKEN: githubToken } } : {}),
+    autoStart: false,
   });
+  await client.start();
+  return client;
 }
 
 /**
  * Send a prompt to Copilot and get a response
- * @param {CopilotClient} client - Copilot client instance
+ * @param {object} client - Started CopilotClient instance
  * @param {string} systemPrompt - System instructions
  * @param {string} userPrompt - User query
  * @param {string} [model='gpt-4.1'] - Model to use
@@ -42,17 +47,16 @@ export async function askCopilot(client, systemPrompt, userPrompt, model = "gpt-
   const session = await client.createSession({
     model,
     systemMessage: {
-      mode: "replace",
+      mode: "append",
       content: systemPrompt,
     },
-    infiniteSessions: { enabled: false },
   });
 
   try {
-    const response = await session.sendAndWait({ prompt: userPrompt });
+    const response = await session.sendAndWait({ prompt: userPrompt }, 60000);
     return response?.data?.content || "";
   } finally {
-    await session.disconnect();
+    await session.destroy();
   }
 }
 

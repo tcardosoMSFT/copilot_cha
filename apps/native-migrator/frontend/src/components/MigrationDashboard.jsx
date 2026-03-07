@@ -47,7 +47,7 @@ export function MigrationDashboard() {
       {/* New Migration Form */}
       <div className="bg-white shadow-sm rounded-lg p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          Start New Migration
+          Start New Move Repo
         </h2>
         <div className="grid grid-cols-3 gap-4 mb-4">
           <div>
@@ -105,7 +105,7 @@ export function MigrationDashboard() {
             className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <PlayCircle size={20} />
-            <span>Start Migration</span>
+            <span>Start Move</span>
           </button>
         </div>
       </div>
@@ -113,7 +113,7 @@ export function MigrationDashboard() {
       {/* Migrations List */}
       <div className="bg-white shadow-sm rounded-lg p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          Recent Migrations
+          Recent Moves
         </h2>
         {isLoading && (
           <div className="flex items-center justify-center py-8">
@@ -122,7 +122,7 @@ export function MigrationDashboard() {
         )}
         {!isLoading && migrations.length === 0 && (
           <div className="text-center py-8 text-gray-500">
-            No migrations yet. Start one above!
+            No moves yet. Start one above!
           </div>
         )}
         {!isLoading && migrations.length > 0 && (

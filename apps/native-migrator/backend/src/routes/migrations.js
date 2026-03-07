@@ -135,6 +135,8 @@ async function startCLIMigration(jobId, params) {
         jobStore.updateJob(jobId, { review });
       } catch (error) {
         jobStore.addLog(jobId, `Copilot review skipped: ${error.message}`);
+      } finally {
+        await copilotClient.stop().catch(() => {});
       }
     }
 
@@ -244,6 +246,8 @@ async function startGraphQLMigration(jobId, params) {
         jobStore.updateJob(jobId, { review });
       } catch (error) {
         jobStore.addLog(jobId, `Copilot review skipped: ${error.message}`);
+      } finally {
+        await copilotClient.stop().catch(() => {});
       }
     }
 
