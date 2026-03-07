@@ -4,7 +4,7 @@
  * ADO to GitHub Migration Script
  *
  * Uses `gh ado2gh generate-script` to produce a migration script and
- * integrates the GitHub Copilot SDK (Anthropic-compatible) to provide
+ * integrates the GitHub Copilot SDK to provide
  * AI-assisted migration guidance, checklists, and script review.
  *
  * Usage:
@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
+import { CopilotClient } from "@github/copilot-sdk";
 import { execa } from "execa";
 import chalk from "chalk";
 import ora from "ora";
@@ -56,37 +56,47 @@ ${chalk.yellow("Optional:")}
 }
 
 // ---------------------------------------------------------------------------
-// Copilot / Anthropic SDK helper
+// Copilot SDK helper
 // ---------------------------------------------------------------------------
 
 /**
- * Create an Anthropic client.
- * Supports the standard ANTHROPIC_API_KEY env var or a COPILOT_API_KEY alias.
+ * Create a CopilotClient instance.
+ * Supports authentication via the logged-in Copilot CLI user, or
+ * GH_PAT / GITHUB_TOKEN / GH_TOKEN environment variables.
  */
 function createCopilotClient() {
-  const apiKey =
-    process.env.ANTHROPIC_API_KEY ||
-    process.env.COPILOT_API_KEY ||
-    undefined; // SDK will throw a clear message if missing
+  const githubToken =
+    process.env.GH_PAT ||
+    process.env.GITHUB_TOKEN ||
+    process.env.GH_TOKEN ||
+    undefined;
 
-  return new Anthropic({ apiKey });
+  return new CopilotClient({
+    ...(githubToken ? { githubToken } : {}),
+  });
 }
 
 /**
  * Send a prompt to the Copilot SDK and return the assistant's text response.
+ * Creates a temporary session with the given system prompt, sends the user
+ * prompt, and returns the model's reply.
  */
 async function askCopilot(client, systemPrompt, userPrompt) {
-  const response = await client.messages.create({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 2048,
-    system: systemPrompt,
-    messages: [{ role: "user", content: userPrompt }],
+  const session = await client.createSession({
+    model: "gpt-4.1",
+    systemMessage: {
+      mode: "replace",
+      content: systemPrompt,
+    },
+    infiniteSessions: { enabled: false },
   });
 
-  return response.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("\n");
+  try {
+    const response = await session.sendAndWait({ prompt: userPrompt });
+    return response?.data?.content || "";
+  } finally {
+    await session.disconnect();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -291,8 +301,10 @@ export async function migrate(options = {}) {
   let client;
   try {
     client = createCopilotClient();
+    await client.start();
   } catch {
     console.log(chalk.dim("Copilot SDK not configured – continuing without AI assistance."));
+    client = null;
   }
 
   if (client) {
@@ -308,7 +320,10 @@ export async function migrate(options = {}) {
     await reviewGeneratedScript(client, outputFile);
   }
 
-  // Step 5 – Summary
+  // Step 5 – Cleanup & Summary
+  if (client) {
+    await client.stop();
+  }
   printSummary(outputFile);
 
   return { outputFile };

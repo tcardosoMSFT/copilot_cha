@@ -7,7 +7,8 @@
   "host_permissions": [
     "https://dev.azure.com/*",
     "https://*.visualstudio.com/*",
-    "https://api.github.com/*"
+    "https://api.github.com/*",
+    "https://models.inference.ai.azure.com/*"
   ],
   "content_scripts": [
     {

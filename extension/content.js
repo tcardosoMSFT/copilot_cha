@@ -106,7 +106,6 @@
         "githubOrg",
         "githubPat",
         "adoPat",
-        "copilotApiKey",
         "migrationMethod",
       ]);
 
@@ -134,7 +133,6 @@
             githubOrg: data.githubOrg,
             githubPat: data.githubPat,
             adoPat: data.adoPat,
-            copilotApiKey: data.copilotApiKey || "",
             migrationMethod: method,
           },
           repoInfo,
