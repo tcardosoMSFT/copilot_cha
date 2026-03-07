@@ -13,7 +13,7 @@ function App() {
   const { isConfigured } = useConfigStore();
 
   // Force config screen if not configured
-  const currentTab = isConfigured ? activeTab : 'config';
+  const currentTab = isConfigured() ? activeTab : 'config';
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -39,28 +39,28 @@ function App() {
               <TabButton
                 active={currentTab === 'config'}
                 onClick={() => setActiveTab('config')}
-                disabled={!isConfigured && currentTab !== 'config'}
+                disabled={!isConfigured() && currentTab !== 'config'}
               >
                 ⚙️ Configuration
               </TabButton>
               <TabButton
                 active={currentTab === 'migrations'}
                 onClick={() => setActiveTab('migrations')}
-                disabled={!isConfigured}
+                disabled={!isConfigured()}
               >
                 📦 Move Repo
               </TabButton>
               <TabButton
                 active={currentTab === 'assessments'}
                 onClick={() => setActiveTab('assessments')}
-                disabled={!isConfigured}
+                disabled={!isConfigured()}
               >
                 📊 Assessments
               </TabButton>
               <TabButton
                 active={currentTab === 'logs'}
                 onClick={() => setActiveTab('logs')}
-                disabled={!isConfigured}
+                disabled={!isConfigured()}
               >
                 📝 Activity
               </TabButton>
