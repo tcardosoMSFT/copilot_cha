@@ -44,14 +44,14 @@ test.describe('Native App - Configuration', () => {
 
   test('App loads and shows config screen', async ({ page }) => {
     await page.goto(BASE_URL);
-    await expect(page.locator('h1')).toContainText('ADO to GitHub Migration');
+    await expect(page.locator('h1')).toContainText('Move ADO repo to GitHub');
     await expect(page.locator('h2').first()).toContainText('Configuration');
   });
 
   test('Tab navigation is visible', async ({ page }) => {
     await page.goto(BASE_URL);
     await expect(page.getByRole('button', { name: /Configuration/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Migrations/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Move Repo/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Assessments/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Activity/i })).toBeVisible();
   });
@@ -73,9 +73,9 @@ test.describe('Native App - Configuration', () => {
     await page.getByRole('button', { name: 'Save Settings' }).click();
     await expect(page.getByText('Saved')).toBeVisible();
     
-    // Navigate to Migrations tab
-    await page.getByRole('button', { name: /Migrations/i }).click();
-    await expect(page.getByText('Start New Migration')).toBeVisible();
+    // Navigate to Move Repo tab
+    await page.getByRole('button', { name: /Move Repo/i }).click();
+    await expect(page.getByText('Start New Move Repo')).toBeVisible();
   });
 });
 
@@ -97,9 +97,9 @@ test.describe('Native App - Migration Flow', () => {
   });
 
   test('Migration form renders with correct fields', async ({ page }) => {
-    await page.getByRole('button', { name: /Migrations/i }).click();
+    await page.getByRole('button', { name: /Move Repo/i }).click();
     
-    await expect(page.getByText('Start New Migration')).toBeVisible();
+    await expect(page.getByText('Start New Move Repo')).toBeVisible();
     await expect(page.getByPlaceholder('myorg')).toBeVisible();
     await expect(page.getByPlaceholder('myproject')).toBeVisible();
     await expect(page.getByPlaceholder('myrepo')).toBeVisible();
@@ -108,21 +108,21 @@ test.describe('Native App - Migration Flow', () => {
   });
 
   test('Start Migration button disabled when fields empty', async ({ page }) => {
-    await page.getByRole('button', { name: /Migrations/i }).click();
+    await page.getByRole('button', { name: /Move Repo/i }).click();
     
-    const startBtn = page.getByRole('button', { name: 'Start Migration' });
+    const startBtn = page.getByRole('button', { name: 'Start Move' });
     await expect(startBtn).toBeDisabled();
   });
 
   test('Fill sample ADO data and start CLI migration', async ({ page }) => {
-    await page.getByRole('button', { name: /Migrations/i }).click();
+    await page.getByRole('button', { name: /Move Repo/i }).click();
     
     // Fill from sample: https://dev.azure.com/tcardosoorg/myshuttle/_git/newone
     await page.getByPlaceholder('myorg').fill(SAMPLE.adoOrg);
     await page.getByPlaceholder('myproject').fill(SAMPLE.adoProject);
     await page.getByPlaceholder('myrepo').fill(SAMPLE.adoRepo);
     
-    const startBtn = page.getByRole('button', { name: 'Start Migration' });
+    const startBtn = page.getByRole('button', { name: 'Start Move' });
     await expect(startBtn).toBeEnabled();
     
     // Start migration
@@ -137,13 +137,13 @@ test.describe('Native App - Migration Flow', () => {
   });
 
   test('Migration job appears in Activity tab', async ({ page }) => {
-    await page.getByRole('button', { name: /Migrations/i }).click();
+    await page.getByRole('button', { name: /Move Repo/i }).click();
     
     // Start a migration
     await page.getByPlaceholder('myorg').fill(SAMPLE.adoOrg);
     await page.getByPlaceholder('myproject').fill(SAMPLE.adoProject);
     await page.getByPlaceholder('myrepo').fill(SAMPLE.adoRepo);
-    await page.getByRole('button', { name: 'Start Migration' }).click();
+    await page.getByRole('button', { name: 'Start Move' }).click();
     
     // Wait for it to appear in the list
     await expect(page.getByText(`${SAMPLE.adoOrg}/${SAMPLE.adoProject}/${SAMPLE.adoRepo}`).first()).toBeVisible({ timeout: 15000 });
