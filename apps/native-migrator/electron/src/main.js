@@ -129,16 +129,37 @@ function createTray() {
   });
 }
 
+// Maximum time (ms) to wait for the backend /health endpoint before opening the window anyway
+const BACKEND_READY_TIMEOUT_MS = 30000;
+
+// Poll the /health endpoint until the backend is ready or the timeout expires
+async function waitForBackend(maxWaitMs = BACKEND_READY_TIMEOUT_MS, intervalMs = 250) {
+  const deadline = Date.now() + maxWaitMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${BACKEND_URL}/health`);
+      if (res.ok) return true;
+    } catch (_) {
+      // backend not yet ready — keep polling
+    }
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+  return false;
+}
+
 // App lifecycle
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // Start backend first
   startBackend();
 
-  // Wait a bit for backend to start, then create window
-  setTimeout(() => {
-    createWindow();
-    createTray();
-  }, 2000);
+  // Wait for backend to signal readiness via /health before opening the window
+  const ready = await waitForBackend();
+  if (!ready) {
+    console.warn(`Backend did not become ready within ${BACKEND_READY_TIMEOUT_MS / 1000} seconds; opening window anyway.`);
+  }
+
+  createWindow();
+  createTray();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
